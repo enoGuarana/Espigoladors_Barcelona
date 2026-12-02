@@ -1,29 +1,43 @@
-# 🍎 Espigoladors Barcelona: Fighting Food Waste
-> Data analysis and visualization focused on food recovery initiatives in Barcelona.
+# 🍎 Espigoladors Barcelona: food-rescue data platform (prototype)
 
-## 📋 About the Project
-This project was developed to analyze the impact of "espigolament" activities (gleaning of agricultural surplus) in Barcelona. Through an interactive interface, we visualize the amount of food saved and distributed to social organizations.
+![Python](https://img.shields.io/badge/python-3670A0?style=flat&logo=python&logoColor=ffdd54)
+![Streamlit](https://img.shields.io/badge/Streamlit-FF4B4B?style=flat&logo=streamlit&logoColor=white)
+![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)
 
-## 🛠️ Technology Stack
-- **Language:** Python 3.x
-- **Libraries:** Streamlit, Pandas, Plotly
-- **Data:** Collection datasets from the Espigoladors organization
+Prototype built as a volunteer for **Espigoladors**, an organisation in Barcelona that fights food waste through *espigolament* (gleaning: recovering surplus food that would otherwise be thrown away).
 
-## 🚀 Features
-- **Metrics Dashboard:** Total kilograms recovered and social impact indicators.
-- **Product Analysis:** Discover which foods are most commonly wasted in the region.
-- **Time Series:** Visualization of collection trends over time.
+The idea: replace paper control sheets with one tablet-friendly app that records each collection and turns the records into a management dashboard.
 
-## ⚙️ How to Run
-1. Clone this repository:
-   ```bash
-   git clone https://github.com/enoGuarana/Espigoladors_Barcelona
-   ```
-2. Install dependencies:
-   ```bash
-   pip install -r requirements.txt
-   ```
-3. Launch the application:
-   ```bash
-   streamlit run app.py
-   ```
+> **Scope:** this is a demo prototype. The CSV holds a few sample rows, and the "scan the clipboard" step returns **mocked** data: the vision-model call is not wired in yet (see *Next steps*).
+
+## What it does
+
+| Tab | Description |
+|---|---|
+| 📝 Manual entry | Register a collection: school, food type, weight (kg) and date. Saved to `dados_espigoladors.csv`. |
+| 📸 Scan clipboard | Upload a photo of the handwritten control sheet. The extraction is currently simulated to show the intended flow. |
+| 📊 Dashboard | Total kg rescued, average per collection, number of records, waste per school, trend over time and the raw table. |
+
+## Run locally
+
+```bash
+git clone https://github.com/enoGuarana/Espigoladors_Barcelona
+cd Espigoladors_Barcelona
+python -m venv .venv && source .venv/bin/activate   # Windows: .venv\Scripts\activate
+pip install -r requirements.txt
+streamlit run app.py
+```
+
+## Stack
+
+Python · Streamlit · Pandas · Plotly
+
+## Next steps
+
+- Replace the mocked extraction with a real vision-model call and a human confirmation step.
+- Move storage from a local CSV to a database.
+- Replace the hard-coded "+15% vs last week" indicator with a computed value.
+
+## License
+
+MIT
