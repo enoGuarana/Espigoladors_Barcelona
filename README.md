@@ -1,43 +1,60 @@
-# 🍎 Espigoladors Barcelona: food-rescue data platform (prototype)
+# Espigoladors · Resgate alimentar
 
-![Python](https://img.shields.io/badge/python-3670A0?style=flat&logo=python&logoColor=ffdd54)
-![Streamlit](https://img.shields.io/badge/Streamlit-FF4B4B?style=flat&logo=streamlit&logoColor=white)
-![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)
+Aplicação operacional local em Streamlit, com registros persistentes em SQLite, validação e métricas calculadas. Projeto independente de voluntariado/prototipagem; os dados de demonstração não são resultados oficiais de uma ONG.
 
-Prototype built as a volunteer for **Espigoladors**, an organisation in Barcelona that fights food waste through *espigolament* (gleaning: recovering surplus food that would otherwise be thrown away).
+## Problema atendido
 
-The idea: replace paper control sheets with one tablet-friendly app that records each collection and turns the records into a management dashboard.
+Registrar a recuperação e entrega de alimentos, identificar saldo a conferir e consolidar as coletas por origem e período.
 
-> **Scope:** this is a demo prototype. The CSV holds a few sample rows, and the "scan the clipboard" step returns **mocked** data: the vision-model call is not wired in yet (see *Next steps*).
+## Fluxo funcional
 
-## What it does
+1. Em **Registrar / corrigir**, preencha e salve a operação. A seleção superior permite corrigir um registro existente.
+2. Para cadastrar outra operação, use **Iniciar outro registro**. Repetir o envio do mesmo formulário não duplica o registro.
+3. Em **Visão de impacto**, filtre por período, local/oficina, tipo/tema e etapa quando disponível.
+4. Exporte o recorte em CSV. Nos projetos de coleta, baixe o modelo, importe o CSV e confirme a prévia. Lotes inválidos não gravam parcialmente; reimportações idênticas são ignoradas.
+5. **Explorar demonstração** abre exemplos identificados, desativa edição e nunca os grava no banco operacional.
 
-| Tab | Description |
-|---|---|
-| 📝 Manual entry | Register a collection: school, food type, weight (kg) and date. Saved to `dados_espigoladors.csv`. |
-| 📸 Scan clipboard | Upload a photo of the handwritten control sheet. The extraction is currently simulated to show the intended flow. |
-| 📊 Dashboard | Total kg rescued, average per collection, number of records, waste per school, trend over time and the raw table. |
+## Métricas e origem
 
-## Run locally
+Kg recuperados; kg entregues; taxa de entrega (entregues/recuperados); saldo a conferir (recuperados−entregues). O saldo não representa estoque físico confirmado.
 
-```bash
-git clone https://github.com/enoGuarana/Espigoladors_Barcelona
-cd Espigoladors_Barcelona
-python -m venv .venv && source .venv/bin/activate   # Windows: .venv\Scripts\activate
-pip install -r requirements.txt
-streamlit run app.py
+Fonte: registros locais informados pelo operador; sem verificação independente. Campo `updated_at` guarda a última alteração em UTC. Cada indicador respeita os filtros. Nos painéis de coleta, a variação compara dois períodos contíguos de igual duração; ausência de base positiva é mostrada como indisponível. Ausência de registros não prova ausência de atividade.
+
+## Executar
+
+Validado com Python 3.14. Recomendado Python 3.12+.
+
+```powershell
+python -m venv .venv
+.venv/Scripts/python -m pip install -r requirements.txt
+.venv/Scripts/python -m streamlit run app.py --server.address 127.0.0.1
 ```
 
-## Stack
+Abra o endereço local exibido no terminal (normalmente http://127.0.0.1:8501).
 
-Python · Streamlit · Pandas · Plotly
+## Dados e limites de implantação
 
-## Next steps
+O banco inicia vazio em `data/operations.sqlite3`, relativo ao projeto. `APP_DB` permite configurar outro caminho. Faça backup com o aplicativo parado. Dados, bancos e ambientes locais estão excluídos do Git. Correções substituem o registro atual; ainda não existe histórico completo de auditoria.
 
-- Replace the mocked extraction with a real vision-model call and a human confirmation step.
-- Move storage from a local CSV to a database.
-- Replace the hard-coded "+15% vs last week" indicator with a computed value.
+Uso previsto: operador local em dispositivo controlado. Antes de disponibilizar para uma equipe ou pela internet, implementar autenticação, autorização, armazenamento persistente gerenciado e política de backup/retenção. Não há confirmação de implantação em produção.
 
-## License
+A simulação de OCR e a variação fixa de +15% foram removidas. A entrada é manual ou via CSV revisado. Não há reconhecimento de imagens nem estimativa automática de CO₂/refeições. O CSV antigo permanece como exemplo histórico e não é carregado automaticamente: converta Data→date, Escola→location, Alimento→category e Peso_KG→weight, preencha delivered e destination com dados confirmados; registros de peso zero são rejeitados.
 
-MIT
+## Telas reais da implementação
+
+Capturas com dados **fictícios** do modo demonstração:
+
+![Painel desktop](docs/screenshots/dashboard-desktop.png)
+
+![Registro e correção](docs/screenshots/registro-desktop.png)
+
+[Painel no celular](docs/screenshots/dashboard-mobile.png)
+
+## Verificação
+
+```powershell
+.venv/Scripts/python -m pip install -r requirements-dev.txt
+.venv/Scripts/python -m pytest -q
+```
+
+Testes de persistência, reenvio, correção, atomicidade de lote, valores não finitos, datas futuras, fórmulas de métricas, exportação CSV e fluxo Streamlit. No atelier, também validação e armazenamento de imagens. Testes usam banco temporário.
