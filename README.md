@@ -2,6 +2,12 @@
 
 Aplicação operacional local em Streamlit, com registros persistentes em SQLite, validação e métricas calculadas. Projeto independente de voluntariado/prototipagem; os dados de demonstração não são resultados oficiais de uma ONG.
 
+> **At a glance**  
+> Follow recovered food through delivery. This local Streamlit prototype records weights and destinations, highlights balances for review, imports validated CSV batches atomically, and exports filtered metrics.  
+> [Open the dashboard screenshots](docs/screenshots/dashboard-desktop.png) · [View the mobile layout](docs/screenshots/dashboard-mobile.png) · [Run locally](#executar)
+
+**Evidence & limits:** Figures are operator-reported prototype data, not verified outcomes or official NGO results. No automatic OCR, CO₂ estimate or deployment is claimed.
+
 ## Problema atendido
 
 Registrar a recuperação e entrega de alimentos, identificar saldo a conferir e consolidar as coletas por origem e período.
