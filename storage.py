@@ -7,12 +7,13 @@ import sqlite3
 from contextlib import contextmanager
 from datetime import date, datetime, timezone
 from pathlib import Path
-from domain import FIELDS, validate_business
+from domain import FIELDS, LEGACY_VALUES, validate_business
 
 def validate(row):
     clean = {}
     for key, label, kind, options in FIELDS:
         value = row.get(key, '')
+        value = LEGACY_VALUES.get(key, {}).get(value, value) if isinstance(value, str) else value
         try:
             if kind == 'number':
                 value = float(value)
@@ -25,7 +26,7 @@ def validate(row):
                 if not value or len(value) > 200 or (kind == 'select' and value not in options):
                     raise ValueError()
         except (ValueError, TypeError):
-            raise ValueError(f'{label}: valor inválido.') from None
+            raise ValueError(f'{label}: invalid value.') from None
         clean[key] = value
     validate_business(clean)
     return clean
@@ -45,7 +46,7 @@ def connection():
 
 def records():
     with connection() as con:
-        return [dict(json.loads(payload), id=key, updated_at=stamp) for key, payload, stamp in con.execute('SELECT id,payload,updated_at FROM records ORDER BY updated_at DESC,id')]
+        return [dict(validate(json.loads(payload)), id=key, updated_at=stamp) for key, payload, stamp in con.execute('SELECT id,payload,updated_at FROM records ORDER BY updated_at DESC,id')]
 
 def save_batch(items, replace=False):
     checked = [(key, validate(row)) for key, row in items]
@@ -58,26 +59,28 @@ def save_batch(items, replace=False):
 
 def save_image(record_id, role, content):
     from PIL import Image, ImageOps
-    if role not in ('original', 'resultado') or len(content) > 8 * 1024 * 1024:
-        raise ValueError('Imagem inválida ou maior que 8 MB.')
+    if role not in ('original', 'result') or len(content) > 8 * 1024 * 1024:
+        raise ValueError('Invalid image or file larger than 8 MB.')
     try:
         with Image.open(io.BytesIO(content)) as source:
             if source.width * source.height > 20_000_000:
-                raise ValueError('Imagem acima de 20 megapixels.')
+                raise ValueError('Image exceeds 20 megapixels.')
             image = ImageOps.exif_transpose(source).convert('RGB')
             image.thumbnail((1600, 1600))
             output = io.BytesIO()
             image.save(output, format='JPEG', quality=90)
     except (OSError, Image.DecompressionBombError) as exc:
-        raise ValueError('Envie um arquivo de imagem válido.') from exc
+        raise ValueError('Upload a valid image file.') from exc
     with connection() as con:
         if not con.execute('SELECT 1 FROM records WHERE id=?', (record_id,)).fetchone():
-            raise ValueError('Atividade não encontrada.')
+            raise ValueError('Activity not found.')
         con.execute('INSERT OR REPLACE INTO images VALUES (?,?,?)', (record_id, role, output.getvalue()))
 
 def get_image(record_id, role):
     with connection() as con:
         row = con.execute('SELECT content FROM images WHERE record_id=? AND role=?', (record_id, role)).fetchone()
+        if row is None and role == 'result':
+            row = con.execute('SELECT content FROM images WHERE record_id=? AND role=?', (record_id, 'resultado')).fetchone()
         return row[0] if row else None
 
 def export_csv(rows):

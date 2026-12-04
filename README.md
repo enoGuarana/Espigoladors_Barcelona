@@ -1,34 +1,25 @@
-# Espigoladors · Resgate alimentar
+# Espigoladors · Food recovery operations
 
-Aplicação operacional local em Streamlit, com registros persistentes em SQLite, validação e métricas calculadas. Projeto independente de voluntariado/prototipagem; os dados de demonstração não são resultados oficiais de uma ONG.
+> **The problem:** Trace recovered food through delivery, flag the balance for review and export the selected period. The local app supports corrected entries and atomic CSV imports.
+>
+> **See it:** [Desktop dashboard](docs/screenshots/dashboard-desktop.png) · [Record screen](docs/screenshots/record-desktop.png) · [Mobile dashboard](docs/screenshots/dashboard-mobile.png) · [Source code](https://github.com/enoGuarana/Espigoladors_Barcelona)
 
-> **At a glance**  
-> Follow recovered food through delivery. This local Streamlit prototype records weights and destinations, highlights balances for review, imports validated CSV batches atomically, and exports filtered metrics.  
-> [Open the dashboard screenshots](docs/screenshots/dashboard-desktop.png) · [View the mobile layout](docs/screenshots/dashboard-mobile.png) · [Run locally](#executar)
+## What works
 
-**Evidence & limits:** Figures are operator-reported prototype data, not verified outcomes or official NGO results. No automatic OCR, CO₂ estimate or deployment is claimed.
+- Add and correct records in a local Streamlit interface backed by SQLite.
+- Filter by date and relevant operational fields; export the current selection to CSV.
+- Switch to **Explore demo** to inspect fictional examples without writing them to the operational database.
+- Duplicate submissions are ignored. CSV imports, where available, are validated as a batch before saving.
 
-## Problema atendido
+## Metrics and evidence
 
-Registrar a recuperação e entrega de alimentos, identificar saldo a conferir e consolidar as coletas por origem e período.
+Recovered kilograms, delivered kilograms, delivery rate and balance to review. Balance is not a confirmed physical inventory. Indicators follow the selected date and filters and reflect the current record state. They are calculated from local operator-entered data; there is no independent organizational audit. A missing record does not prove that no activity occurred.
 
-## Fluxo funcional
+**Limits:** Weights are entered by an operator. Demo values are fictional, not official NGO impact. There is no OCR, automated meal estimate or CO₂ estimate.
 
-1. Em **Registrar / corrigir**, preencha e salve a operação. A seleção superior permite corrigir um registro existente.
-2. Para cadastrar outra operação, use **Iniciar outro registro**. Repetir o envio do mesmo formulário não duplica o registro.
-3. Em **Visão de impacto**, filtre por período, local/oficina, tipo/tema e etapa quando disponível.
-4. Exporte o recorte em CSV. Nos projetos de coleta, baixe o modelo, importe o CSV e confirme a prévia. Lotes inválidos não gravam parcialmente; reimportações idênticas são ignoradas.
-5. **Explorar demonstração** abre exemplos identificados, desativa edição e nunca os grava no banco operacional.
+## Run locally
 
-## Métricas e origem
-
-Kg recuperados; kg entregues; taxa de entrega (entregues/recuperados); saldo a conferir (recuperados−entregues). O saldo não representa estoque físico confirmado.
-
-Fonte: registros locais informados pelo operador; sem verificação independente. Campo `updated_at` guarda a última alteração em UTC. Cada indicador respeita os filtros. Nos painéis de coleta, a variação compara dois períodos contíguos de igual duração; ausência de base positiva é mostrada como indisponível. Ausência de registros não prova ausência de atividade.
-
-## Executar
-
-Validado com Python 3.14. Recomendado Python 3.12+.
+Python 3.12+ is recommended. Validated on Python 3.14.
 
 ```powershell
 python -m venv .venv
@@ -36,31 +27,27 @@ python -m venv .venv
 .venv/Scripts/python -m streamlit run app.py --server.address 127.0.0.1
 ```
 
-Abra o endereço local exibido no terminal (normalmente http://127.0.0.1:8501).
+Open the local URL printed by Streamlit, usually http://127.0.0.1:8501. The database starts empty at `data/operations.sqlite3`. Set `APP_DB` to use another path; back up the database with the app stopped.
 
-## Dados e limites de implantação
+## Data handling and next steps
 
-O banco inicia vazio em `data/operations.sqlite3`, relativo ao projeto. `APP_DB` permite configurar outro caminho. Faça backup com o aplicativo parado. Dados, bancos e ambientes locais estão excluídos do Git. Correções substituem o registro atual; ainda não existe histórico completo de auditoria.
+The [sample CSV](sample_food_recovery.csv) contains fictional English-language records in the current import format. It is never imported automatically. This is a local operator prototype. Shared or internet use still requires authentication, role-based access, managed persistence, backups and a retention policy. No production deployment is confirmed.
 
-Uso previsto: operador local em dispositivo controlado. Antes de disponibilizar para uma equipe ou pela internet, implementar autenticação, autorização, armazenamento persistente gerenciado e política de backup/retenção. Não há confirmação de implantação em produção.
+## Screens
 
-A simulação de OCR e a variação fixa de +15% foram removidas. A entrada é manual ou via CSV revisado. Não há reconhecimento de imagens nem estimativa automática de CO₂/refeições. O CSV antigo permanece como exemplo histórico e não é carregado automaticamente: converta Data→date, Escola→location, Alimento→category e Peso_KG→weight, preencha delivered e destination com dados confirmados; registros de peso zero são rejeitados.
+The screenshots use **fictional demo records**:
 
-## Telas reais da implementação
+![Desktop impact dashboard](docs/screenshots/dashboard-desktop.png)
 
-Capturas com dados **fictícios** do modo demonstração:
+![Add or edit record](docs/screenshots/record-desktop.png)
 
-![Painel desktop](docs/screenshots/dashboard-desktop.png)
+[Mobile dashboard](docs/screenshots/dashboard-mobile.png)
 
-![Registro e correção](docs/screenshots/registro-desktop.png)
-
-[Painel no celular](docs/screenshots/dashboard-mobile.png)
-
-## Verificação
+## Run the existing checks
 
 ```powershell
 .venv/Scripts/python -m pip install -r requirements-dev.txt
 .venv/Scripts/python -m pytest -q
 ```
 
-Testes de persistência, reenvio, correção, atomicidade de lote, valores não finitos, datas futuras, fórmulas de métricas, exportação CSV e fluxo Streamlit. No atelier, também validação e armazenamento de imagens. Testes usam banco temporário.
+The checks cover persistence, duplicate submissions, corrections, atomic imports, date and numeric validation, metric formulas, CSV export and the Streamlit flow. The workshop app also checks image validation and storage. Test databases are temporary.

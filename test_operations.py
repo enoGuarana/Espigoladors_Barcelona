@@ -15,10 +15,10 @@ def test_persistence_idempotence_and_correction():
     row = domain.DEMO[0].copy()
     assert storage.save_batch([('one',row)]) == 1
     assert storage.save_batch([('one',row)]) == 0
-    row['location'] = 'Local corrigido'
+    row['location'] = 'Corrected location'
     storage.save_batch([('one',row)], replace=True)
     assert len(storage.records()) == 1
-    assert storage.records()[0]['location'] == 'Local corrigido'
+    assert storage.records()[0]['location'] == 'Corrected location'
 
 def test_batch_is_atomic_on_invalid_row():
     bad = dict(domain.DEMO[0], location='  ')
@@ -46,11 +46,11 @@ def test_business_metrics():
     elif 'hours' in row:
         assert domain.metrics(domain.DEMO)[0][1] == '42.0 kg'
         with pytest.raises(ValueError):
-            storage.validate(dict(row,status='Planejada'))
+            storage.validate(dict(row,status='Planned'))
     else:
         assert domain.metrics(domain.DEMO)[2][1] == '50%'
         with pytest.raises(ValueError):
-            storage.validate(dict(row,origin='Ainda sem resultado'))
+            storage.validate(dict(row,origin='No result yet'))
 
 def test_csv_formula_escaped():
     content = storage.export_csv([dict(domain.DEMO[0], location='=1+1')]).decode('utf-8-sig')
@@ -58,7 +58,7 @@ def test_csv_formula_escaped():
 
 def test_image_roundtrip_and_invalid_image():
     if not domain.IMAGE_WORKFLOW:
-        pytest.skip('Images apply only to the atelier')
+        pytest.skip('Images apply only to the workshop')
     storage.save_batch([('one',domain.DEMO[0])])
     buffer = io.BytesIO()
     Image.new('RGB',(10,10),'blue').save(buffer,format='PNG')
@@ -72,18 +72,18 @@ def test_empty_and_demo_ui():
     assert not app.exception
     app.toggle[0].set_value(True).run(timeout=30)
     assert not app.exception
-    assert 'DEMONSTRAÇÃO' in app.warning[0].value
+    assert 'DEMO' in app.warning[0].value
     assert storage.records() == []
 
 def test_form_saves_and_updates_dashboard():
     app = AppTest.from_file(str(Path(__file__).with_name('app.py'))).run(timeout=30)
     for control in app.text_input:
-        control.set_value('Exemplo de teste')
+        control.set_value('Test example')
     for control in app.number_input:
-        if 'Peso recuperado' in control.label:
+        if 'Recovered weight' in control.label:
             control.set_value(10.0)
-    next(b for b in app.button if b.label == 'Salvar operação').click().run(timeout=30)
+    next(b for b in app.button if b.label == 'Save record').click().run(timeout=30)
     assert not app.exception
     assert len(storage.records()) == 1
-    next(b for b in app.button if b.label == 'Salvar operação').click().run(timeout=30)
+    next(b for b in app.button if b.label == 'Save record').click().run(timeout=30)
     assert len(storage.records()) == 1

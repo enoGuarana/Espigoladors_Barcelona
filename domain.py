@@ -1,19 +1,22 @@
 from datetime import date
-TITLE = 'Espigoladors · Resgate alimentar'
-INTRO = 'Da coleta ao destino: registre o alimento recuperado e acompanhe a entrega.'
-FIELDS = [('date','Data da coleta','date',None), ('location','Escola ou origem','text',None), ('category','Alimento','text',None), ('weight','Peso recuperado (kg)','number',(0.01,100000)), ('delivered','Peso entregue (kg)','number',(0,100000)), ('destination','Organização destinatária','text',None)]
-METHOD = 'Recuperados = soma dos pesos. Taxa de entrega = entregues ÷ recuperados. Saldo = recuperados − entregues: volume a conferir, não estoque confirmado. Sem estimativas de refeições ou emissões.'
+TITLE = 'Espigoladors · Food recovery'
+INTRO = 'From collection to destination: record recovered food and track delivery.'
+FIELDS = [('date','Collection date','date',None), ('location','School or source','text',None), ('category','Food type','text',None), ('weight','Recovered weight (kg)','number',(0.01,100000)), ('delivered','Delivered weight (kg)','number',(0,100000)), ('destination','Recipient organization','text',None)]
+METHOD = 'Recovered = sum of collected weights. Delivery rate = delivered / recovered. Balance = recovered − delivered: a value to review, not confirmed stock. No meal or emissions estimates.'
 IMAGE_WORKFLOW = False
 def validate_business(row):
     if row['date'] > date.today().isoformat():
-        raise ValueError('Coletas realizadas não podem ter data futura.')
+        raise ValueError('Completed collections cannot have future dates.')
     if row['delivered'] > row['weight']:
-        raise ValueError('O peso entregue não pode superar o recuperado.')
+        raise ValueError('Delivered weight cannot exceed recovered weight.')
 def metrics(rows):
     weight = sum(r['weight'] for r in rows)
     delivered = sum(r['delivered'] for r in rows)
-    return [('Recuperados', f'{weight:.1f} kg'), ('Entregues', f'{delivered:.1f} kg'), ('Taxa de entrega', f'{delivered/weight:.0%}' if weight else '—'), ('Saldo a conferir', f'{weight-delivered:.1f} kg')]
+    return [('Recovered', f'{weight:.1f} kg'), ('Delivered', f'{delivered:.1f} kg'), ('Delivery rate', f'{delivered/weight:.0%}' if weight else '—'), ('Balance to review', f'{weight-delivered:.1f} kg')]
 def measure(row):
     return row['weight']
-MEASURE_LABEL = 'Alimentos recuperados (kg)'
-DEMO = [dict(date=date.today().isoformat(), location='Origem de demonstração', category='Frutas', weight=30.0, delivered=24.0, destination='Associação de exemplo')]
+MEASURE_LABEL = 'Recovered food (kg)'
+DEMO = [dict(date=date.today().isoformat(), location='Demo source', category='Fruit', weight=30.0, delivered=24.0, destination='Example association')]
+
+# Normalize historic Portuguese enum values when reading legacy SQLite/CSV data.
+LEGACY_VALUES = {}
